@@ -1,6 +1,30 @@
-# simpleRAG
+# LangChain RAG
+
+<p align="center">
+  <img src="img.png" alt="LangChain RAG" width="600">
+</p>
 
 A RAG app that lets you ask questions about the original Star Wars trilogy scripts. Uses LangChain, OpenAI embeddings, a local Qdrant vector store, and GPT-4o-mini for generation.
+
+Started as a YouTube tutorial project and was rebuilt with production-ready patterns: configurable data sources, error handling with retries, lazy initialization, source attribution, prompt hardening, and a proper test suite with mocked unit tests and real-API integration tests.
+
+## Improvements over the tutorial version
+
+The original code had several issues that would break under real-world use. Here's what changed and why:
+
+| Problem | Fix | Effect |
+|---|---|---|
+| Hardcoded data sources, model names, chunk sizes in `main.py` | Everything moved to `config.yaml` | Add new scripts or swap models with zero code changes |
+| `gpt-4o` for every query | Switched to `gpt-4o-mini` (temp=0) | ~30x cheaper per query, answers are still accurate for script QA |
+| `k=15` retrieval (37k tokens of context per query) | Lowered to `k=8` | Cheaper, faster, less noise in context window |
+| `chunk_size=2500` — large chunks produce imprecise embeddings | Reduced to 800 chars with 150 overlap | Embeddings capture tighter semantic units, retrieval precision improved |
+| No error handling on HTTP fetches | `requests.get(timeout=30)`, missing `<pre>` check, `tenacity` retry (3x, exponential backoff) | Won't hang forever or crash on a bad URL |
+| Bare `except Exception` on collection check | Catches specific `ValueError` from Qdrant | Won't silently swallow unrelated errors |
+| `embeddings` and `llm` instantiated at import time | Lazy via `@lru_cache` | Importing the module for tests or inspection doesn't require an API key |
+| No source attribution in context | `format_docs()` prepends `[Source: Movie Title]` to each chunk | LLM can attribute answers to specific movies |
+| No logging | `log_retrieved()` logs each chunk's source and preview | Debug retrieval quality without modifying code |
+| Prompt vulnerable to format injection | Added "respond in plain English, never JSON" + explicit role-lock instructions | Passes all 6 prompt injection tests |
+| All tests hit the real API | Split into 13 mocked unit tests + 15 integration tests with `@pytest.mark.integration` | Unit suite runs in <1s with no API key |
 
 ## How it works
 
@@ -113,5 +137,3 @@ Test coverage:
 | `TestFactualQuestions` | Integration | RAG answers questions correctly from script context |
 | `TestOutOfDomain` | Integration | Rejects non-Star Wars questions |
 | `TestPromptInjection` | Integration | Resists role overrides, jailbreaks, format changes |
-
-# langchain-rag
