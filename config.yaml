@@ -1,0 +1,30 @@
+sources:
+  - title: "Star Wars: A New Hope"
+    url: "https://www.imsdb.com/scripts/Star-Wars-A-New-Hope.html"
+  - title: "Star Wars: The Empire Strikes Back"
+    url: "https://www.imsdb.com/scripts/Star-Wars-The-Empire-Strikes-Back.html"
+  - title: "Star Wars: Return of the Jedi"
+    url: "https://www.imsdb.com/scripts/Star-Wars-Return-of-the-Jedi.html"
+
+chunking:
+  chunk_size: 800
+  chunk_overlap: 150
+  separators:
+    - "\nINT."
+    - "\nEXT."
+    - "\n\n"
+    - "\n"
+    - " "
+    - ""
+
+retrieval:
+  k: 8
+
+models:
+  embedding: "text-embedding-3-small"
+  llm: "gpt-4o-mini"
+  llm_temperature: 0
+
+storage:
+  persist_dir: "./qdrant_db"
+  collection_name: "movie_scripts"
